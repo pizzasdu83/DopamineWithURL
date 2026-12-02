@@ -1,3 +1,8 @@
+# DO NOT USE THE LASTEST BUILD OR THE LASTEST, IT IS UNSTABLE.
+
+
+
+
 <img src="https://raw.githubusercontent.com/pizzasdu83/ressources/refs/heads/main/icons/DopamineLauncher.png" width="64" />
 
 # Dopamine
