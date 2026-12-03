@@ -14,7 +14,22 @@ This fork was made to add a function to open Dopamine with Safari. You can do it
 
 This app even has a special icon, special theme and music for the new theme.
 
-dopamine://jailbreak lets you instantly jailbreak your device
+[dopamine://jailbreak](dopamine://jailbreak) lets you instantly jailbreak your device<br>[dopamine://respring](dopamine://respring) lets you instantly respring your device<br>[dopamine://reboot-userspace](dopamine://reboot-userspace) lets you instantly reboot userspace your device (reboot, but without removing the jailbreak)
 
+<br>
 
+I added custom liqudgl**ass** icons, you can see on [this release](https://github.com/pizzasdu83/DopamineWithURL/releases#release-3.0.12%2B%2Bnewicons)
+
+<br>
+
+I added CC (control center) and Shortcut support for:
+
+Jailbreak
+> <img src="https://raw.githubusercontent.com/pizzasdu83/ressources/refs/heads/main/readme/door.png" width="26"> 
+
+Respring
+> <img src="https://raw.githubusercontent.com/pizzasdu83/ressources/refs/heads/main/readme/sun.haze.png" width="45"> 
+
+Reboot Userspace
+> <img src="https://raw.githubusercontent.com/pizzasdu83/ressources/refs/heads/main/readme/wake.png" width="34"> 
 
