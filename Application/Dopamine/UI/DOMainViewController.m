@@ -3,11 +3,13 @@
 //  Dopamine
 //
 //  Created by tomt000 on 08/01/2024.
+//  URL support and music playing by SaaS on 08/2026
 //
 
 #import "DOMainViewController.h"
 #import "DOUIManager.h"
 #import "DOEnvironmentManager.h"
+#import "DOThemeManager.h"
 #import "DOJailbreaker.h"
 #import "DOGlobalAppearance.h"
 #import "DOActionMenuButton.h"
@@ -16,14 +18,20 @@
 #import <pthread.h>
 #import <sys/sysctl.h>
 #import <libjailbreak/libjailbreak.h>
+#import <AVFoundation/AVFoundation.h>
 
-@interface DOMainViewController ()
+@interface DOMainViewController () <AVAudioPlayerDelegate>
 
 @property DOJailbreakButton *jailbreakBtn;
 @property NSArray<NSLayoutConstraint *> *jailbreakButtonConstraints;
 @property DOActionMenuButton *updateButton;
 @property(nonatomic) BOOL hideStatusBar;
 @property(nonatomic) BOOL hideHomeIndicator;
+
+@property(nonatomic, strong) AVAudioPlayer *introPlayer;
+@property(nonatomic, strong) AVAudioPlayer *musicPlayer;
+@property(nonatomic, strong) AVAudioPlayer *JelbrekingPlayer;
+@property(nonatomic, strong) NSString *lastAppliedThemeKey;
 
 @end
 
@@ -32,6 +40,128 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     [self setupStack];
+    [self setupJailbreakSound];
+}
+
+- (void)setupJailbreakSound
+{
+    AVAudioSession *session = [AVAudioSession sharedInstance];
+    NSError *sessionError = nil;
+    [session setCategory:AVAudioSessionCategoryPlayback
+                     mode:AVAudioSessionModeDefault
+                  options:0
+                    error:&sessionError];
+    [session setActive:YES error:&sessionError];
+
+    NSURL *jelbrekingURL = [[NSBundle mainBundle] URLForResource:@"Jelbreking"
+                                                    withExtension:@"wav"];
+    if (!jelbrekingURL) {
+        NSLog(@"Jailbreak sound missing");
+        return;
+    }
+
+    NSError *error = nil;
+    self.JelbrekingPlayer = [[AVAudioPlayer alloc] initWithContentsOfURL:jelbrekingURL
+                                                                    error:&error];
+    if (!self.JelbrekingPlayer) {
+        NSLog(@"Jailbreak sound player error: %@", error);
+        return;
+    }
+
+    self.JelbrekingPlayer.volume = 0.25;
+    self.JelbrekingPlayer.numberOfLoops = -1;
+    [self.JelbrekingPlayer prepareToPlay];
+}
+
+- (void)startBackgroundMusic
+{
+    [self.introPlayer stop];
+    [self.musicPlayer stop];
+
+    if (![[[DOThemeManager sharedInstance] enabledTheme].key isEqualToString:@"default"]) {
+        return;
+    }
+
+    AVAudioSession *session = [AVAudioSession sharedInstance];
+
+    NSError *error = nil;
+
+    [session setCategory:AVAudioSessionCategoryPlayback
+                     mode:AVAudioSessionModeDefault
+                  options:0
+                    error:&error];
+
+    if (error) {
+        NSLog(@"Audio session category error: %@", error);
+        return;
+    }
+
+    [session setActive:YES error:&error];
+
+    if (error) {
+        NSLog(@"Audio session activation error: %@", error);
+        return;
+    }
+
+    NSURL *introURL = [[NSBundle mainBundle] URLForResource:@"intro"
+                                              withExtension:@"wav"];
+
+    NSURL *musicURL = [[NSBundle mainBundle] URLForResource:@"loop"
+                                              withExtension:@"wav"];
+
+    if (!introURL || !musicURL) {
+        NSLog(@"Audio files missing");
+        return;
+    }
+
+    self.introPlayer = [[AVAudioPlayer alloc] initWithContentsOfURL:introURL
+                                                              error:&error];
+
+    if (!self.introPlayer) {
+        NSLog(@"Intro player error: %@", error);
+        return;
+    }
+
+    error = nil;
+
+    self.musicPlayer = [[AVAudioPlayer alloc] initWithContentsOfURL:musicURL
+                                                               error:&error];
+
+    if (!self.musicPlayer) {
+        NSLog(@"Loop player error: %@", error);
+        return;
+    }
+
+    self.introPlayer.delegate = self;
+
+    self.introPlayer.volume = 0.25;
+    self.musicPlayer.volume = 0.25;
+
+    self.introPlayer.numberOfLoops = 0;
+    self.musicPlayer.numberOfLoops = -1;
+
+    BOOL introPrepared = [self.introPlayer prepareToPlay];
+    BOOL loopPrepared = [self.musicPlayer prepareToPlay];
+
+    NSLog(@"Intro duration: %f", self.introPlayer.duration);
+    NSLog(@"Loop duration: %f", self.musicPlayer.duration);
+    NSLog(@"Intro prepared: %@", introPrepared ? @"YES" : @"NO");
+    NSLog(@"Loop prepared: %@", loopPrepared ? @"YES" : @"NO");
+
+    BOOL playing = [self.introPlayer play];
+
+    NSLog(@"Intro playing: %@", playing ? @"YES" : @"NO");
+}
+
+#pragma mark - AVAudioPlayerDelegate
+
+- (void)audioPlayerDidFinishPlaying:(AVAudioPlayer *)player successfully:(BOOL)flag
+{
+    // Once the intro finishes, hand off to the looping background track.
+    if (player == self.introPlayer && flag) {
+        BOOL loopPlaying = [self.musicPlayer play];
+        NSLog(@"Loop playing: %@", loopPlaying ? @"YES" : @"NO");
+    }
 }
 
 -(void)setupStack
@@ -91,12 +221,12 @@
         [UIAction actionWithTitle:DOLocalizedString(@"Menu_Settings_Title") image:[UIImage systemImageNamed:@"gearshape" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"settings" handler:^(__kindof UIAction * _Nonnull action) {
             [self.navigationController pushViewController:[[DOSettingsController alloc] init] animated:YES];
         }],
-        [UIAction actionWithTitle:DOLocalizedString(@"Menu_Restart_SpringBoard_Title") image:[UIImage systemImageNamed:@"arrow.clockwise" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"respring" handler:^(__kindof UIAction * _Nonnull action) {
+        [UIAction actionWithTitle:DOLocalizedString(@"Menu_Restart_SpringBoard_Title") image:[UIImage systemImageNamed:@"sun.haze" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"respring" handler:^(__kindof UIAction * _Nonnull action) {
             [self fadeToBlack:^{
                 [[DOEnvironmentManager sharedManager] respring];
             }];
         }],
-        [UIAction actionWithTitle:DOLocalizedString(@"Menu_Reboot_Userspace_Title") image:[UIImage systemImageNamed:@"arrow.clockwise.circle" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"reboot-userspace" handler:^(__kindof UIAction * _Nonnull action) {
+        [UIAction actionWithTitle:DOLocalizedString(@"Menu_Reboot_Userspace_Title") image:[UIImage systemImageNamed:@"wake" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"reboot-userspace" handler:^(__kindof UIAction * _Nonnull action) {
             [self fadeToBlack:^{
                 [[DOEnvironmentManager sharedManager] rebootUserspace];
             }];
@@ -129,9 +259,9 @@
         
     UIImage *jailbreakButtonImage;
     if (isSupported)
-        jailbreakButtonImage = [UIImage systemImageNamed:@"lock.open" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]];
+        jailbreakButtonImage = [UIImage systemImageNamed:@"door.left.hand.open" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]];
     else
-        jailbreakButtonImage = [UIImage systemImageNamed:@"lock.slash" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]];
+        jailbreakButtonImage = [UIImage systemImageNamed:@"door.left.hand.closed" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]];
     
     self.jailbreakBtn = [[DOJailbreakButton alloc] initWithAction: [UIAction actionWithTitle:jailbreakButtonTitle image:jailbreakButtonImage identifier:@"jailbreak" handler:^(__kindof UIAction * _Nonnull action) {
         [actionView hide];
@@ -142,7 +272,10 @@
             [headerView setTransform:CGAffineTransformMakeTranslation(0, -25)];
             self.updateButton.alpha = 0;
         } completion:nil];
-        
+
+        [self.introPlayer stop];
+        [self.musicPlayer stop];
+        BOOL playing = [self.JelbrekingPlayer play];
         [self startJailbreak];
         
     }]];
@@ -194,7 +327,49 @@
 {
     [super viewWillAppear:animated];
     [self.jailbreakBtn.button setTitle:[self jailbreakButtonTitle] forState:UIControlStateNormal];
+
+    NSString *currentThemeKey = [[DOThemeManager sharedInstance] enabledTheme].key;
+    if (![currentThemeKey isEqualToString:self.lastAppliedThemeKey]) {
+        self.lastAppliedThemeKey = currentThemeKey;
+        [self startBackgroundMusic];
+    }
 }
+
+- (void)stopAllAudio
+{
+    [self.introPlayer stop];
+    [self.musicPlayer stop];
+    [self.JelbrekingPlayer stop];
+}
+
+- (void)startJailbreakFromURLScheme
+{
+    if (!self.jailbreakBtn.enabled) {
+        return;
+    }
+    [self.jailbreakBtn.button sendActionsForControlEvents:UIControlEventTouchUpInside];
+}
+
+- (void)respringFromURLScheme
+{
+    if (![[DOEnvironmentManager sharedManager] isJailbroken]) {
+        return;
+    }
+    [self fadeToBlack:^{
+        [[DOEnvironmentManager sharedManager] respring];
+    }];
+}
+
+- (void)rebootUserspaceFromURLScheme
+{
+    if (![[DOEnvironmentManager sharedManager] isJailbroken]) {
+        return;
+    }
+    [self fadeToBlack:^{
+        [[DOEnvironmentManager sharedManager] rebootUserspace];
+    }];
+}
+
 
 - (void)startJailbreak
 {
@@ -244,6 +419,8 @@
         BOOL showLogs = YES;
         [jailbreaker runWithError:&error didRemoveJailbreak:&didRemove showLogs:&showLogs];
         dispatch_async(dispatch_get_main_queue(), ^{
+            [self.JelbrekingPlayer stop];
+
             if (error && showLogs) {
                 [[DOUIManager sharedInstance] sendLog:[NSString stringWithFormat:@"Jailbreak failed with error: %@", error] debug:NO];
                 [self.navigationController pushViewController:[[DOLogCrashViewController alloc] initWithTitle:[error localizedDescription]] animated:YES];
@@ -312,44 +489,6 @@
         [self.updateButton setTransform:CGAffineTransformIdentity];
         [self.updateButton setAlpha:1];
     } completion:nil];
-}
-
--(void)simulateJailbreak
-{
-    // Let's simulate a "jailbreak" using grand central dispatch
-
-    DOUIManager *uiManager = [DOUIManager sharedInstance];
-
-    static BOOL didFinish = NO; //not thread safe lol
-    
-
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-        [uiManager completeJailbreak];
-        [uiManager sendLog:@"Rebooting Userspace" debug: NO];
-        didFinish = YES;
-        [self fadeToBlack: ^{
-
-        }];
-    });
-
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        [NSThread sleepForTimeInterval:0.2];
-        [uiManager sendLog:@"Launching kexploitd" debug: NO];
-        [NSThread sleepForTimeInterval:0.5];
-        [uiManager sendLog:@"Launching oobPCI" debug: NO];
-        [NSThread sleepForTimeInterval:0.15];
-        [uiManager sendLog:@"Gaining r/w" debug: NO];
-        [NSThread sleepForTimeInterval:0.8];
-        [uiManager sendLog:@"Patchfinding" debug: NO];
-        NSArray *types = @[@"AMFI", @"PAC", @"KTRR", @"KPP", @"PPL", @"KPF", @"APRR", @"AMCC", @"PAN", @"PXN", @"ASLR", @"OPA"]; //Ever heard of the legendary opa bypass
-        while (true)
-        {
-            [NSThread sleepForTimeInterval:0.6 * rand() / RAND_MAX];
-            if (didFinish) break;
-            NSString *type = types[arc4random_uniform((uint32_t)types.count)];
-            [uiManager sendLog:[NSString stringWithFormat:@"Bypassing %@", type] debug: NO];
-        }
-    });
 }
 
 - (void)fadeToBlack:(void (^)(void))completion

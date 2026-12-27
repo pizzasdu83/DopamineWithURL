@@ -1,4 +1,4 @@
-name: "Dopamine: build and upload"
+name: "Homebrewing the dopamine for the prisoners"
 
 on:
   push:

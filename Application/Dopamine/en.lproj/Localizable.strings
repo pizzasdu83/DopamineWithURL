@@ -9,6 +9,12 @@
 "Status_Title_Jailbroken" = "Jailbroken";
 "Unsupported" = "Unsupported";
 
+// URL Scheme
+"URLScheme_Already_Jailbroken_Title" = "Already Jailbroken";
+"URLScheme_Already_Jailbroken_Message" = "This device is already jailbroken. :/";
+"URLScheme_Not_Jailbroken_Title" = "Not Jailbroken";
+"URLScheme_Not_Jailbroken_Message" = "This device is not jailbroken yet.";
+
 // Action Menu
 "Menu_Settings_Title" = "Settings";
 "Menu_Restart_SpringBoard_Title" = "Restart SpringBoard";
@@ -107,6 +113,7 @@
 "Credits_Button_Discord" = "Discord";
 "Credits_Button_License" = "Licenses";
 "Credits_Button_Source_Code" = "Source Code";
+"Credits_Button_New_Source_Code" = "New Source Code :)";
 
 // Logs
 "Initializing Environment" = "Initializing Jailbreak Environment";
